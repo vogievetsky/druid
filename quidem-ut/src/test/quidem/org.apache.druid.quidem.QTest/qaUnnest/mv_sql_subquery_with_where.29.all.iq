@@ -27,9 +27,8 @@ WHERE (c_str=''
 | 2 |
 | 3 |
 |   |
-|   |
 +---+
-(6 rows)
+(5 rows)
 
 !ok
 
@@ -43,9 +42,8 @@ WHERE c_str IS NULL;
 +---+
 | c |
 +---+
-|   |
 +---+
-(1 row)
+(0 rows)
 
 !ok
 
@@ -61,9 +59,8 @@ FROM
 +---+
 | c |
 +---+
-|   |
 +---+
-(1 row)
+(0 rows)
 
 !ok
 
@@ -78,9 +75,8 @@ FROM
 +---+
 | c |
 +---+
-|   |
 +---+
-(1 row)
+(0 rows)
 
 !ok
 
@@ -96,9 +92,8 @@ WHERE c_str IS NULL;
 +---+
 | c |
 +---+
-|   |
 +---+
-(1 row)
+(0 rows)
 
 !ok
 
@@ -113,9 +108,8 @@ WHERE c_str IS NULL;
 +---+
 | c |
 +---+
-|   |
 +---+
-(1 row)
+(0 rows)
 
 !ok
 
@@ -144,9 +138,8 @@ WHERE c_str IS NOT NULL;
 |   |
 |   |
 |   |
-|   |
 +---+
-(16 rows)
+(15 rows)
 
 !ok
 
@@ -177,9 +170,8 @@ FROM
 |   |
 |   |
 |   |
-|   |
 +---+
-(16 rows)
+(15 rows)
 
 !ok
 
@@ -209,9 +201,8 @@ FROM
 |   |
 |   |
 |   |
-|   |
 +---+
-(16 rows)
+(15 rows)
 
 !ok
 
@@ -242,9 +233,8 @@ WHERE c_str IS NOT NULL;
 |   |
 |   |
 |   |
-|   |
 +---+
-(16 rows)
+(15 rows)
 
 !ok
 
@@ -274,9 +264,8 @@ WHERE c_str IS NOT NULL;
 |   |
 |   |
 |   |
-|   |
 +---+
-(16 rows)
+(15 rows)
 
 !ok
 
@@ -307,9 +296,8 @@ WHERE c_str IN ('',
 | 2 |
 | 3 |
 |   |
-|   |
 +---+
-(6 rows)
+(5 rows)
 
 !ok
 
@@ -342,9 +330,8 @@ FROM
 | 2 |
 | 3 |
 |   |
-|   |
 +---+
-(6 rows)
+(5 rows)
 
 !ok
 
@@ -376,9 +363,8 @@ FROM
 | 2 |
 | 3 |
 |   |
-|   |
 +---+
-(6 rows)
+(5 rows)
 
 !ok
 
@@ -411,9 +397,8 @@ WHERE c_str IN ('',
 | 2 |
 | 3 |
 |   |
-|   |
 +---+
-(6 rows)
+(5 rows)
 
 !ok
 
@@ -445,9 +430,8 @@ WHERE c_str IN ('',
 | 2 |
 | 3 |
 |   |
-|   |
 +---+
-(6 rows)
+(5 rows)
 
 !ok
 
@@ -478,9 +462,8 @@ WHERE c_str IN ('',
 | 2 |
 | 3 |
 |   |
-|   |
 +---+
-(6 rows)
+(5 rows)
 
 !ok
 
@@ -513,9 +496,8 @@ FROM
 | 2 |
 | 3 |
 |   |
-|   |
 +---+
-(6 rows)
+(5 rows)
 
 !ok
 
@@ -547,9 +529,8 @@ FROM
 | 2 |
 | 3 |
 |   |
-|   |
 +---+
-(6 rows)
+(5 rows)
 
 !ok
 
@@ -582,9 +563,8 @@ WHERE c_str IN ('',
 | 2 |
 | 3 |
 |   |
-|   |
 +---+
-(6 rows)
+(5 rows)
 
 !ok
 
@@ -616,9 +596,8 @@ WHERE c_str IN ('',
 | 2 |
 | 3 |
 |   |
-|   |
 +---+
-(6 rows)
+(5 rows)
 
 !ok
 
@@ -638,10 +617,8 @@ WHERE (c_long BETWEEN 0 AND 2)
 | 2 |
 | 3 |
 |   |
-|   |
-|   |
 +---+
-(7 rows)
+(5 rows)
 
 !ok
 
@@ -663,10 +640,8 @@ FROM
 | 2 |
 | 3 |
 |   |
-|   |
-|   |
 +---+
-(7 rows)
+(5 rows)
 
 !ok
 
@@ -687,10 +662,8 @@ FROM
 | 2 |
 | 3 |
 |   |
-|   |
-|   |
 +---+
-(7 rows)
+(5 rows)
 
 !ok
 
@@ -712,10 +685,8 @@ WHERE (c_long BETWEEN 0 AND 2)
 | 2 |
 | 3 |
 |   |
-|   |
-|   |
 +---+
-(7 rows)
+(5 rows)
 
 !ok
 
@@ -736,10 +707,8 @@ WHERE (c_long BETWEEN 0 AND 2)
 | 2 |
 | 3 |
 |   |
-|   |
-|   |
 +---+
-(7 rows)
+(5 rows)
 
 !ok
 
@@ -886,9 +855,8 @@ WHERE c_str IN ('',
 | 2 |
 | 3 |
 |   |
-|   |
 +---+
-(6 rows)
+(5 rows)
 
 !ok
 
@@ -921,9 +889,8 @@ FROM
 | 2 |
 | 3 |
 |   |
-|   |
 +---+
-(6 rows)
+(5 rows)
 
 !ok
 
@@ -955,9 +922,8 @@ FROM
 | 2 |
 | 3 |
 |   |
-|   |
 +---+
-(6 rows)
+(5 rows)
 
 !ok
 
@@ -990,9 +956,8 @@ WHERE c_str IN ('',
 | 2 |
 | 3 |
 |   |
-|   |
 +---+
-(6 rows)
+(5 rows)
 
 !ok
 
@@ -1024,9 +989,8 @@ WHERE c_str IN ('',
 | 2 |
 | 3 |
 |   |
-|   |
 +---+
-(6 rows)
+(5 rows)
 
 !ok
 
@@ -1052,10 +1016,8 @@ WHERE c_long IN
 | 2 |
 | 3 |
 |   |
-|   |
-|   |
 +---+
-(7 rows)
+(5 rows)
 
 !ok
 
@@ -1083,10 +1045,8 @@ FROM
 | 2 |
 | 3 |
 |   |
-|   |
-|   |
 +---+
-(7 rows)
+(5 rows)
 
 !ok
 
@@ -1113,10 +1073,8 @@ FROM
 | 2 |
 | 3 |
 |   |
-|   |
-|   |
 +---+
-(7 rows)
+(5 rows)
 
 !ok
 
@@ -1144,10 +1102,8 @@ WHERE c_long IN
 | 2 |
 | 3 |
 |   |
-|   |
-|   |
 +---+
-(7 rows)
+(5 rows)
 
 !ok
 
@@ -1174,10 +1130,8 @@ WHERE c_long IN
 | 2 |
 | 3 |
 |   |
-|   |
-|   |
 +---+
-(7 rows)
+(5 rows)
 
 !ok
 

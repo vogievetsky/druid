@@ -49,10 +49,8 @@ WHERE c IS NULL;
 |   |
 |   |
 |   |
-|   |
-|   |
 +---+
-(5 rows)
+(3 rows)
 
 !ok
 
@@ -71,10 +69,8 @@ FROM
 |   |
 |   |
 |   |
-|   |
-|   |
 +---+
-(5 rows)
+(3 rows)
 
 !ok
 
@@ -104,10 +100,8 @@ WHERE c IS NULL;
 |   |
 |   |
 |   |
-|   |
-|   |
 +---+
-(5 rows)
+(3 rows)
 
 !ok
 
@@ -125,10 +119,8 @@ WHERE c IS NULL;
 |   |
 |   |
 |   |
-|   |
-|   |
 +---+
-(5 rows)
+(3 rows)
 
 !ok
 

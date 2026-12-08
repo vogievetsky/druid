@@ -750,9 +750,8 @@ WHERE c_str IS NULL
 +---+
 | c |
 +---+
-|   |
 +---+
-(1 row)
+(0 rows)
 
 !ok
 
@@ -769,9 +768,8 @@ FROM
 +---+
 | c |
 +---+
-|   |
 +---+
-(1 row)
+(0 rows)
 
 !ok
 
@@ -800,9 +798,8 @@ WHERE c_str IS NULL
 +---+
 | c |
 +---+
-|   |
 +---+
-(1 row)
+(0 rows)
 
 !ok
 
@@ -818,9 +815,8 @@ WHERE c_str IS NULL
 +---+
 | c |
 +---+
-|   |
 +---+
-(1 row)
+(0 rows)
 
 !ok
 

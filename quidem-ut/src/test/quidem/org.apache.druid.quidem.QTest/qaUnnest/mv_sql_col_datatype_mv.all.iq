@@ -507,10 +507,8 @@ FROM test_unnest,
 |             |
 |             |
 |             |
-|             |
-|             |
 +-------------+
-(17 rows)
+(15 rows)
 
 !ok
 
@@ -558,10 +556,8 @@ FROM test_unnest,
 |   |
 |   |
 |   |
-|   |
-|   |
 +---+
-(17 rows)
+(15 rows)
 
 !ok
 
