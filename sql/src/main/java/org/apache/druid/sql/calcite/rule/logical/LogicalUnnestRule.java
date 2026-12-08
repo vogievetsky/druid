@@ -106,7 +106,8 @@ public class LogicalUnnestRule extends RelRule<LogicalUnnestRule.Config> impleme
             builder.build(),
             unnestConfig.expr,
             unnestFieldType,
-            unnestConfig.condition
+            unnestConfig.condition,
+            cor.getJoinType()
         )
     );
     if (unnestConfig.discard) {

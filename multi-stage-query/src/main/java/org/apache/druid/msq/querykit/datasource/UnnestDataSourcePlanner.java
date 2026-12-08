@@ -62,7 +62,8 @@ public class UnnestDataSourcePlanner implements DataSourcePlanner<UnnestDataSour
     final DataSource newDataSource = UnnestDataSource.create(
         basePlan.getNewDataSource(),
         dataSource.getVirtualColumn(),
-        dataSource.getUnnestFilter()
+        dataSource.getUnnestFilter(),
+        dataSource.getJoinType()
     );
 
     // The base data source can be a join and might already have broadcast inputs

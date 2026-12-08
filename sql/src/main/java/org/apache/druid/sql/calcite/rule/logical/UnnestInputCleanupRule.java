@@ -112,7 +112,8 @@ public class UnnestInputCleanupRule extends RelRule<UnnestInputCleanupRule.Confi
         newInputRel,
         newUnnestExpr,
         unnest.unnestFieldType,
-        unnest.filter
+        unnest.filter,
+        unnest.joinType
     );
 
     builder.push(newUnnest);

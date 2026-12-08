@@ -311,7 +311,8 @@ public class DruidCorrelateUnnestRel extends DruidRel<DruidCorrelateUnnestRel>
                 Calcites.getColumnTypeForRelDataType(rexNodeToUnnest.getType()),
                 getPlannerContext().getExpressionParser()
             ),
-            unnestFilterOnDataSource
+            unnestFilterOnDataSource,
+            DruidJoinQueryRel.toDruidJoinType(correlateRel.getJoinType())
         ),
         correlateRowSignature,
         getPlannerContext(),

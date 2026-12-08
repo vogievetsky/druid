@@ -63,6 +63,7 @@ public class UnnestCursorFactory implements CursorFactory
   private final VirtualColumn unnestColumn;
   @Nullable
   private final DimFilter filter;
+  private final boolean isLeftJoin;
 
   public UnnestCursorFactory(
       CursorFactory baseCursorFactory,
@@ -70,9 +71,26 @@ public class UnnestCursorFactory implements CursorFactory
       @Nullable DimFilter filter
   )
   {
+    this(baseCursorFactory, unnestColumn, filter, false);
+  }
+
+  /**
+   * @param filter     filter on the unnested column. For an inner unnest, rows that don't match it are dropped. For a
+   *                   left unnest it is the join condition: a base row none of whose values match it gives one row
+   *                   whose unnested value is null.
+   * @param isLeftJoin whether this is a left unnest (keeps base rows that yield no value) rather than an inner one
+   */
+  public UnnestCursorFactory(
+      CursorFactory baseCursorFactory,
+      VirtualColumn unnestColumn,
+      @Nullable DimFilter filter,
+      boolean isLeftJoin
+  )
+  {
     this.baseCursorFactory = baseCursorFactory;
     this.unnestColumn = unnestColumn;
     this.filter = filter;
+    this.isLeftJoin = isLeftJoin;
   }
 
   @Override
@@ -125,10 +143,13 @@ public class UnnestCursorFactory implements CursorFactory
    */
   private UnnestFilterSplit computeFilterSplit(CursorBuildSpec spec)
   {
-    final String input = getUnnestInputIfDirectAccess(unnestColumn);
+    // For a left unnest, no filter on the unnested column may be rewritten onto the base table: base rows whose values
+    // all fail it are still kept, padded with null. Treating the input as unknown prevents the rewrite, and the unnest
+    // filter is applied inside the unnest cursor instead of as a post-filter.
+    final String input = isLeftJoin ? null : getUnnestInputIfDirectAccess(unnestColumn);
     return computeBaseAndPostUnnestFilters(
         spec.getFilter(),
-        filter != null ? filter.toFilter() : null,
+        filter != null && !isLeftJoin ? filter.toFilter() : null,
         spec.getVirtualColumns(),
         unnestColumn,
         input,
@@ -162,18 +183,24 @@ public class UnnestCursorFactory implements CursorFactory
             unnestColumn.getOutputName()
         );
         final Cursor unnestCursor;
+        // the unnest filter is applied inside the unnest cursor only for a left unnest; otherwise it is a post-filter
+        final Filter leftJoinFilter = isLeftJoin && filter != null ? filter.toFilter() : null;
 
         if (useDimensionCursor(capabilities)) {
           unnestCursor = new UnnestDimensionCursor(
               cursor,
               cursor.getColumnSelectorFactory(),
-              unnestColumn
+              unnestColumn,
+              leftJoinFilter,
+              isLeftJoin
           );
         } else {
           unnestCursor = new UnnestColumnValueSelectorCursor(
               cursor,
               cursor.getColumnSelectorFactory(),
-              unnestColumn
+              unnestColumn,
+              leftJoinFilter,
+              isLeftJoin
           );
         }
         return PostJoinCursor.wrap(

@@ -2691,9 +2691,7 @@ public class MSQSelectTest extends MSQTestBase
                 new Object[]{"b"},
                 new Object[]{"c"},
                 new Object[]{"d"},
-                new Object[]{""},
-                new Object[]{null},
-                new Object[]{null}
+                new Object[]{""}
             ))
         .verifyResults();
   }

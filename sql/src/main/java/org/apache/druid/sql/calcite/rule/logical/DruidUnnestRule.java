@@ -56,7 +56,8 @@ public class DruidUnnestRule extends ConverterRule
         ),
         unnest.getUnnestExpr(),
         unnest.unnestFieldType,
-        unnest.filter
+        unnest.filter,
+        unnest.joinType
     );
   }
 }

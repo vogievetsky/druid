@@ -4001,7 +4001,6 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
     );
   }
 
-  @NotYetSupported({Modes.UNNEST_RESULT_MISMATCH, Modes.DD_UNNEST_RESULT_MISMATCH})
   @Test
   public void testUnnest()
   {
@@ -4028,9 +4027,7 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
             new Object[]{"b"},
             new Object[]{"c"},
             new Object[]{"d"},
-            new Object[]{""},
-            new Object[]{null},
-            new Object[]{null}
+            new Object[]{""}
         )
     );
   }
@@ -4383,7 +4380,6 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
     );
   }
 
-  @NotYetSupported({Modes.UNNEST_RESULT_MISMATCH, Modes.DD_UNNEST_RESULT_MISMATCH})
   @Test
   public void testUnnestTwice()
   {
@@ -4438,9 +4434,7 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
             new Object[]{"10.1", ImmutableList.of("b", "c"), ImmutableList.of("10", "1"), "1", "b"},
             new Object[]{"10.1", ImmutableList.of("b", "c"), ImmutableList.of("10", "1"), "1", "c"},
             new Object[]{"2", ImmutableList.of("d"), ImmutableList.of("2"), "2", "d"},
-            new Object[]{"1", ImmutableList.of(""), ImmutableList.of("1"), "1", ""},
-            new Object[]{"def", null, ImmutableList.of("def"), "def", null},
-            new Object[]{"abc", null, ImmutableList.of("abc"), "abc", null}
+            new Object[]{"1", ImmutableList.of(""), ImmutableList.of("1"), "1", ""}
         )
     );
   }
@@ -4587,8 +4581,8 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
     );
   }
 
-  @NotYetSupported(Modes.UNNEST_RESULT_MISMATCH)
   @DecoupledTestConfig(ignoreExpectedQueriesReason = IgnoreQueriesReason.UNNEST_EXTRA_SCANQUERY)
+  @NotYetSupported(Modes.UNNEST_RESULT_MISMATCH)
   @Test
   public void testUnnestThriceWithFiltersOnDimAndUnnestCol()
   {
@@ -4940,7 +4934,6 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
     );
   }
 
-  @NotYetSupported({Modes.UNNEST_RESULT_MISMATCH, Modes.DD_UNNEST_RESULT_MISMATCH})
   @Test
   public void testUnnestWithGroupBy()
   {
@@ -4963,7 +4956,6 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
                         .build()
         ),
         ImmutableList.of(
-            new Object[]{null},
             new Object[]{""},
             new Object[]{"a"},
             new Object[]{"b"},
@@ -5003,7 +4995,6 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
     );
   }
 
-  @NotYetSupported({Modes.UNNEST_RESULT_MISMATCH, Modes.DD_UNNEST_RESULT_MISMATCH})
   @Test
   public void testUnnestWithGroupByOrderBy()
   {
@@ -5041,13 +5032,11 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
             new Object[]{"c", 1L},
             new Object[]{"b", 2L},
             new Object[]{"a", 1L},
-            new Object[]{"", 1L},
-            new Object[]{null, 2L}
+            new Object[]{"", 1L}
         )
     );
   }
 
-  @NotYetSupported({Modes.UNNEST_RESULT_MISMATCH, Modes.DD_UNNEST_RESULT_MISMATCH})
   @Test
   public void testUnnestWithGroupByOrderByWithLimit()
   {
@@ -5072,10 +5061,10 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
                 .build()
         ),
         ImmutableList.of(
-            new Object[]{null, 2L},
             new Object[]{"", 1L},
             new Object[]{"a", 1L},
-            new Object[]{"b", 2L}
+            new Object[]{"b", 2L},
+            new Object[]{"c", 1L}
         )
     );
   }
@@ -5141,7 +5130,6 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
     );
   }
 
-  @NotYetSupported({Modes.UNNEST_RESULT_MISMATCH, Modes.DD_UNNEST_RESULT_MISMATCH})
   @Test
   public void testUnnestFirstQueryOnSelect()
   {
@@ -5168,9 +5156,7 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
             new Object[]{"b"},
             new Object[]{"c"},
             new Object[]{"d"},
-            new Object[]{""},
-            new Object[]{null},
-            new Object[]{null}
+            new Object[]{""}
         )
     );
   }
@@ -5497,7 +5483,6 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
     );
   }
 
-  @NotYetSupported({Modes.UNNEST_RESULT_MISMATCH, Modes.DD_UNNEST_RESULT_MISMATCH})
   @Test
   public void testUnnestWithInFilters()
   {
@@ -5524,8 +5509,7 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
         ImmutableList.of(
             new Object[]{"a"},
             new Object[]{"b"},
-            new Object[]{""},
-            new Object[]{null}
+            new Object[]{""}
         )
     );
   }
@@ -5615,7 +5599,6 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
     );
   }
 
-  @NotYetSupported({Modes.UNNEST_RESULT_MISMATCH, Modes.DD_UNNEST_RESULT_MISMATCH})
   @DecoupledTestConfig(ignoreExpectedQueriesReason = IgnoreQueriesReason.UNNEST_EXTRA_SCANQUERY)
   @Test
   public void testUnnestWithJoinOnTheLeft()
@@ -5661,8 +5644,7 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
             new Object[]{"a"},
             new Object[]{"b"},
             new Object[]{""},
-            new Object[]{""},
-            new Object[]{null}
+            new Object[]{""}
         )
     );
   }
@@ -5725,7 +5707,6 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
     );
   }
 
-  @NotYetSupported({Modes.UNNEST_RESULT_MISMATCH, Modes.DD_UNNEST_RESULT_MISMATCH})
   @Test
   public void testUnnestWithSQLFunctionOnUnnestedColumn()
   {
@@ -5753,9 +5734,7 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
             new Object[]{1},
             new Object[]{1},
             new Object[]{1},
-            new Object[]{0},
-            new Object[]{null},
-            new Object[]{null}
+            new Object[]{0}
         )
     );
   }
@@ -6257,7 +6236,6 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
     );
   }
 
-  @NotYetSupported({Modes.UNNEST_RESULT_MISMATCH, Modes.DD_UNNEST_RESULT_MISMATCH})
   @Test
   public void testUnnestWithCountOnColumn()
   {
@@ -6278,7 +6256,7 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
                   .build()
         ),
         ImmutableList.of(
-            new Object[]{8L}
+            new Object[]{6L}
         )
     );
   }
@@ -7498,7 +7476,6 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
         .run();
   }
 
-  @NotYetSupported({Modes.UNNEST_RESULT_MISMATCH, Modes.DD_UNNEST_RESULT_MISMATCH})
   @Test
   public void testMvToArrayUnnest()
   {
@@ -7509,13 +7486,169 @@ public class CalciteArraysQueryTest extends BaseCalciteQueryTest
             ImmutableList.of(
                 new Object[]{"[1]", "[1]", "[\"1\"]", "1"},
                 new Object[]{"[2,3]", "[2,3]", "[\"2\",\"3\"]", "2"},
-                new Object[]{"[2,3]", "[2,3]", "[\"2\",\"3\"]", "3"},
-                // below results will be missing in decoupled mode
-                new Object[]{"[]", "[]", null, null},
-                new Object[]{"[null]", "[null]", null, null},
-                new Object[]{"null", null, null, null}
+                new Object[]{"[2,3]", "[2,3]", "[\"2\",\"3\"]", "3"}
             )
         )
+        .run();
+  }
+
+  @Test
+  public void testLeftJoinUnnestOnTrueInline()
+  {
+    // Standard SQL (checked with DuckDB): every left row is kept, with NULL where the array is NULL
+    testBuilder()
+        .sql(
+            "SELECT t.id, u.x\n"
+            + "FROM (VALUES (1, 'a,b'), (2, NULL), (3, 'q')) AS t(id, k)\n"
+            + "LEFT JOIN UNNEST(STRING_TO_ARRAY(t.k, ',')) AS u(x) ON TRUE"
+        )
+        .queryContext(QUERY_CONTEXT_UNNEST)
+        .expectedResults(
+            ImmutableList.of(
+                new Object[]{1, "a"},
+                new Object[]{1, "b"},
+                new Object[]{2, null},
+                new Object[]{3, "q"}
+            )
+        )
+        .run();
+  }
+
+  @Test
+  public void testLeftJoinUnnestOnConditionInline()
+  {
+    // The ON condition is the join condition: a left row none of whose values match it is kept once, with NULL
+    testBuilder()
+        .sql(
+            "SELECT t.id, u.x\n"
+            + "FROM (VALUES (1, 'a,b'), (2, NULL), (3, 'q')) AS t(id, k)\n"
+            + "LEFT JOIN UNNEST(STRING_TO_ARRAY(t.k, ',')) AS u(x) ON u.x = 'a'"
+        )
+        .queryContext(QUERY_CONTEXT_UNNEST)
+        .expectedResults(
+            ImmutableList.of(
+                new Object[]{1, "a"},
+                new Object[]{2, null},
+                new Object[]{3, null}
+            )
+        )
+        .run();
+  }
+
+  @Test
+  public void testLeftJoinUnnestOnTrueMultiValueString()
+  {
+    // numfoo.dim3 is a dictionary-encoded multi-value string, so this uses the dimension-selector unnest cursor.
+    // Its NULL rows give one padded row each; the inner unnest gives them none.
+    testQuery(
+        "SELECT dim1, d3 FROM druid.numfoo LEFT JOIN UNNEST(MV_TO_ARRAY(dim3)) AS u(d3) ON TRUE",
+        QUERY_CONTEXT_UNNEST,
+        ImmutableList.of(
+            Druids.newScanQueryBuilder()
+                  .dataSource(UnnestDataSource.create(
+                      new TableDataSource(CalciteTests.DATASOURCE3),
+                      nestedExpressionVirtualColumn("j0.unnest", "\"dim3\"", ColumnType.STRING),
+                      null,
+                      JoinType.LEFT
+                  ))
+                  .intervals(querySegmentSpec(Filtration.eternity()))
+                  .resultFormat(ScanQuery.ResultFormat.RESULT_FORMAT_COMPACTED_LIST)
+                  .context(QUERY_CONTEXT_UNNEST)
+                  .columns("dim1", "j0.unnest")
+                  .columnTypes(ColumnType.STRING, ColumnType.STRING)
+                  .build()
+        ),
+        ImmutableList.of(
+            new Object[]{"", "a"},
+            new Object[]{"", "b"},
+            new Object[]{"10.1", "b"},
+            new Object[]{"10.1", "c"},
+            new Object[]{"2", "d"},
+            new Object[]{"1", ""},
+            new Object[]{"def", null},
+            new Object[]{"abc", null}
+        )
+    );
+  }
+
+  @Test
+  public void testLeftJoinUnnestOnConditionMultiValueString()
+  {
+    testBuilder()
+        .sql("SELECT dim1, d3 FROM druid.numfoo LEFT JOIN UNNEST(MV_TO_ARRAY(dim3)) AS u(d3) ON d3 = 'b'")
+        .queryContext(QUERY_CONTEXT_UNNEST)
+        .expectedResults(
+            ImmutableList.of(
+                new Object[]{"", "b"},
+                new Object[]{"10.1", "b"},
+                new Object[]{"2", null},
+                new Object[]{"1", null},
+                new Object[]{"def", null},
+                new Object[]{"abc", null}
+            )
+        )
+        .run();
+  }
+
+  @Test
+  public void testLeftJoinUnnestWhereIsNull()
+  {
+    // A WHERE filter on the unnested column applies after the join, so it sees the padded rows. It must not be
+    // pushed down onto the base table as "dim3 IS NULL" before the unnest.
+    testBuilder()
+        .sql("SELECT dim1, d3 FROM druid.numfoo LEFT JOIN UNNEST(MV_TO_ARRAY(dim3)) AS u(d3) ON TRUE WHERE d3 IS NULL")
+        .queryContext(QUERY_CONTEXT_UNNEST)
+        .expectedResults(
+            ImmutableList.of(
+                new Object[]{"def", null},
+                new Object[]{"abc", null}
+            )
+        )
+        .run();
+  }
+
+  @Test
+  public void testLeftJoinUnnestArrayCount()
+  {
+    cannotVectorize();
+    // arrays has 14 rows; 4 have a NULL arrayString, and the other 10 hold 22 values in all.
+    // The inner unnest gives 22 rows; the left unnest adds one row for each NULL array.
+    testBuilder()
+        .sql("SELECT COUNT(*) FROM druid.arrays LEFT JOIN UNNEST(arrayString) AS u(x) ON TRUE")
+        .queryContext(QUERY_CONTEXT_UNNEST)
+        .expectedResults(ImmutableList.of(new Object[]{26L}))
+        .run();
+    testBuilder()
+        .sql("SELECT COUNT(*) FROM druid.arrays CROSS JOIN UNNEST(arrayString) AS u(x)")
+        .queryContext(QUERY_CONTEXT_UNNEST)
+        .expectedResults(ImmutableList.of(new Object[]{22L}))
+        .run();
+  }
+
+  @Test
+  public void testUnnestNullAndEmptyRowsAgreeAcrossCursors()
+  {
+    // The same multi-value strings, unnested straight from the table (dimension-selector cursor) and from a subquery
+    // (column-value-selector cursor), give the same rows: none for NULL or empty rows.
+    final List<Object[]> expected = ImmutableList.of(
+        new Object[]{"a"},
+        new Object[]{"b"},
+        new Object[]{"b"},
+        new Object[]{"c"},
+        new Object[]{"d"},
+        new Object[]{""}
+    );
+    testBuilder()
+        .sql("SELECT d3 FROM druid.numfoo, UNNEST(MV_TO_ARRAY(dim3)) AS u(d3)")
+        .queryContext(QUERY_CONTEXT_UNNEST)
+        .expectedResults(expected)
+        .run();
+    testBuilder()
+        .sql(
+            "SELECT d3 FROM (SELECT dim3 FROM druid.numfoo LIMIT 10) t, UNNEST(MV_TO_ARRAY(t.dim3)) AS u(d3)"
+        )
+        .queryContext(QUERY_CONTEXT_UNNEST)
+        .expectedResults(expected)
         .run();
   }
 }

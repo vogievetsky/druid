@@ -786,8 +786,8 @@ public class UnnestGroupByQueryRunnerTest extends InitializedNullHandlingTest
         .setGranularity(QueryRunnerTestHelper.ALL_GRAN)
         .build();
 
+    // NULL and empty rows give no row, as for arrays
     List<ResultRow> expectedResults = Arrays.asList(
-        makeRow(query, timestamp, "v0", null, "rows", 2L),
         makeRow(query, timestamp, "v0", "", "rows", 1L),
         makeRow(query, timestamp, "v0", "a", "rows", 1L),
         makeRow(query, timestamp, "v0", "b", "rows", 1L),
@@ -857,7 +857,8 @@ public class UnnestGroupByQueryRunnerTest extends InitializedNullHandlingTest
         .setGranularity(QueryRunnerTestHelper.ALL_GRAN)
         .build();
 
-    // make sure results are consistent with grouping directly on the column with implicit unnest
+    // grouping directly on the column (implicit unnest) differs from unnest: implicit unnest gives a null group for
+    // NULL and empty rows, while unnest gives them no row, as for arrays. [null, null] gives two null rows either way.
     GroupByQuery regularQuery = makeQueryBuilder()
         .setDataSource(new TableDataSource(QueryRunnerTestHelper.DATA_SOURCE))
         .setQuerySegmentSpec(new MultipleIntervalSegmentSpec(Collections.singletonList(Intervals.ETERNITY)))
@@ -867,6 +868,14 @@ public class UnnestGroupByQueryRunnerTest extends InitializedNullHandlingTest
         .build();
 
     List<ResultRow> expectedResults = Arrays.asList(
+        makeRow(query, timestamp, "v0", null, "rows", 2L),
+        makeRow(query, timestamp, "v0", "", "rows", 1L),
+        makeRow(query, timestamp, "v0", "a", "rows", 1L),
+        makeRow(query, timestamp, "v0", "b", "rows", 1L),
+        makeRow(query, timestamp, "v0", "c", "rows", 1L)
+    );
+
+    List<ResultRow> expectedRegularResults = Arrays.asList(
         makeRow(query, timestamp, "v0", null, "rows", 6L),
         makeRow(query, timestamp, "v0", "", "rows", 1L),
         makeRow(query, timestamp, "v0", "a", "rows", 1L),
@@ -886,7 +895,7 @@ public class UnnestGroupByQueryRunnerTest extends InitializedNullHandlingTest
     TestHelper.assertExpectedObjects(expectedResults, results, "group-by-unnested-string-nulls");
 
     results = runQuery(regularQuery, bob.buildIncrementalIndex());
-    TestHelper.assertExpectedObjects(expectedResults, results, "group-by-unnested-string-nulls");
+    TestHelper.assertExpectedObjects(expectedRegularResults, results, "group-by-unnested-string-nulls");
 
     results = runQuery(query, bob.tmpDir(tempFolder.newFolder()).buildMMappedIndex());
     TestHelper.assertExpectedObjects(expectedResults, results, "group-by-unnested-string-nulls");
@@ -975,7 +984,7 @@ public class UnnestGroupByQueryRunnerTest extends InitializedNullHandlingTest
         .setGranularity(QueryRunnerTestHelper.ALL_GRAN)
         .build();
 
-    // make sure results are consistent with grouping directly on the column with implicit unnest
+    // grouping directly on the column (implicit unnest) gives a null group for an empty row; unnest gives no row
     GroupByQuery regularQuery = makeQueryBuilder()
         .setDataSource(new TableDataSource(QueryRunnerTestHelper.DATA_SOURCE))
         .setQuerySegmentSpec(new MultipleIntervalSegmentSpec(Collections.singletonList(Intervals.ETERNITY)))
@@ -984,7 +993,8 @@ public class UnnestGroupByQueryRunnerTest extends InitializedNullHandlingTest
         .setGranularity(QueryRunnerTestHelper.ALL_GRAN)
         .build();
 
-    List<ResultRow> expectedResults = Collections.singletonList(
+    List<ResultRow> expectedResults = Collections.emptyList();
+    List<ResultRow> expectedRegularResults = Collections.singletonList(
         makeRow(query, timestamp, "v0", null, "rows", 1L)
     );
 
@@ -1000,7 +1010,7 @@ public class UnnestGroupByQueryRunnerTest extends InitializedNullHandlingTest
     TestHelper.assertExpectedObjects(expectedResults, results, "group-by-unnested-empty");
 
     results = runQuery(regularQuery, bob.buildIncrementalIndex());
-    TestHelper.assertExpectedObjects(expectedResults, results, "group-by-unnested-empty");
+    TestHelper.assertExpectedObjects(expectedRegularResults, results, "group-by-unnested-empty");
 
     // can only test realtime since empty cannot be persisted
   }
@@ -1008,10 +1018,9 @@ public class UnnestGroupByQueryRunnerTest extends InitializedNullHandlingTest
   @Test
   public void testGroupByOnUnnestedStringColumnDoubleUnnest() throws IOException
   {
-    // not really a sane query to write, but it shouldn't behave differently than a single unnest
-    // the issue is that the dimension selector handles null differently than if arrays are used from a column value
-    // selector. the dimension selector cursor puts nulls in the output to be compatible with implict unnest used by
-    // group-by, while the column selector cursor uses array rules
+    // not really a sane query to write, but it shouldn't behave differently than a single unnest. the first unnest
+    // uses the dimension selector cursor and the second the column value selector cursor; both give no row for NULL
+    // and empty rows, as for arrays
 
     final String dim = "mvd";
     final DateTime timestamp = DateTimes.nowUtc();
@@ -1065,7 +1074,6 @@ public class UnnestGroupByQueryRunnerTest extends InitializedNullHandlingTest
         .build();
 
     List<ResultRow> expectedResults = Arrays.asList(
-        makeRow(query, timestamp, "v1", null, "rows", 2L),
         makeRow(query, timestamp, "v1", "", "rows", 1L),
         makeRow(query, timestamp, "v1", "a", "rows", 1L),
         makeRow(query, timestamp, "v1", "b", "rows", 1L),

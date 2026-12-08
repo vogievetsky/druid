@@ -22,6 +22,8 @@ package org.apache.druid.segment;
 import org.apache.druid.java.util.common.UOE;
 import org.apache.druid.query.BaseQuery;
 import org.apache.druid.query.dimension.DimensionSpec;
+import org.apache.druid.query.filter.Filter;
+import org.apache.druid.query.filter.ValueMatcher;
 import org.apache.druid.query.monomorphicprocessing.RuntimeShapeInspector;
 import org.apache.druid.segment.column.ColumnCapabilities;
 import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
@@ -52,6 +54,10 @@ import java.util.List;
  * The index ranges from 0 to the size of the list in each row which is held in the unnestListForCurrentRow
  * <p>
  * The needInitialization flag sets up the initial values of unnestListForCurrentRow at the beginning of the segment
+ * <p>
+ * A null or empty base value gives no row. In LEFT mode ({@code isLeftJoin}), the unnest filter is evaluated here, per
+ * value, rather than by a post-filter, and a base row that yields no matching value gives one row whose unnested
+ * value is null.
  */
 public class UnnestColumnValueSelectorCursor implements Cursor
 {
@@ -65,12 +71,37 @@ public class UnnestColumnValueSelectorCursor implements Cursor
   @MonotonicNonNull
   private List<Object> unnestListForCurrentRow;
   private boolean needInitialization;
-
+  private final boolean isLeftJoin;
+  /**
+   * Matcher of the unnest filter, evaluated per value. Only set in LEFT mode; in INNER mode the unnest filter is a
+   * post-filter.
+   */
+  @Nullable
+  private final ValueMatcher unnestMatcher;
+  /**
+   * Whether any value of the current base row has been emitted.
+   */
+  private boolean emittedForRow;
+  /**
+   * Whether the current row is the null row emitted, in LEFT mode, for a base row that yielded no value.
+   */
+  private boolean padded;
 
   public UnnestColumnValueSelectorCursor(
       Cursor cursor,
       ColumnSelectorFactory baseColumnSelectorFactory,
       VirtualColumn unnestColumn
+  )
+  {
+    this(cursor, baseColumnSelectorFactory, unnestColumn, null, false);
+  }
+
+  public UnnestColumnValueSelectorCursor(
+      Cursor cursor,
+      ColumnSelectorFactory baseColumnSelectorFactory,
+      VirtualColumn unnestColumn,
+      @Nullable Filter unnestFilter,
+      boolean isLeftJoin
   )
   {
     this.baseCursor = cursor;
@@ -85,6 +116,8 @@ public class UnnestColumnValueSelectorCursor implements Cursor
     this.outputName = unnestColumn.getOutputName();
     this.index = 0;
     this.needInitialization = true;
+    this.isLeftJoin = isLeftJoin;
+    this.unnestMatcher = isLeftJoin && unnestFilter != null ? unnestFilter.makeMatcher(getColumnSelectorFactory()) : null;
   }
 
   @Override
@@ -188,6 +221,9 @@ public class UnnestColumnValueSelectorCursor implements Cursor
           @Override
           public Object getObject()
           {
+            if (padded) {
+              return null;
+            }
             return unnestListForCurrentRow.get(index);
           }
 
@@ -252,7 +288,8 @@ public class UnnestColumnValueSelectorCursor implements Cursor
   }
 
   /**
-   * This method populates the objects when the base cursor moves to the next row
+   * This method populates the objects when the base cursor moves to the next row. The cursor is placed before the
+   * row's first value.
    */
   private void getNextRow()
   {
@@ -266,44 +303,55 @@ public class UnnestColumnValueSelectorCursor implements Cursor
     } else {
       unnestListForCurrentRow = Collections.singletonList(currentVal);
     }
+    index = -1;
+    emittedForRow = false;
+    padded = false;
   }
 
   /**
-   * This initializes the unnest cursor and creates data structures
-   * to start iterating over the values to be unnested.
+   * This initializes the unnest cursor and positions it on the first row to emit.
    */
   private void initialize()
   {
-    getNextRow();
-    if (unnestListForCurrentRow.isEmpty()) {
-      moveToNextNonEmptyRow();
-    }
     needInitialization = false;
-  }
-
-  private void moveToNextNonEmptyRow()
-  {
-    index = 0;
-    do {
-      baseCursor.advance();
-      if (!baseCursor.isDone()) {
-        getNextRow();
-      } else {
-        return;
-      }
-    } while (unnestListForCurrentRow.isEmpty());
+    getNextRow();
+    moveToNextRowToEmit();
   }
 
   /**
-   * This advances the cursor to move to the next element to be unnested.
-   * When the last element in a row is unnested, it is also responsible
-   * to move the base cursor to the next row for unnesting and repopulates
-   * the data structures, created during initialize(), to point to the new row
+   * This advances the cursor to the next row to emit. When the current base row has no more values, it also moves the
+   * base cursor to the next base row that gives a row.
    */
   private void advanceAndUpdate()
   {
-    if (++index >= unnestListForCurrentRow.size()) {
-      moveToNextNonEmptyRow();
+    moveToNextRowToEmit();
+  }
+
+  /**
+   * Moves from the current position to the next value to emit: the next value of the current base row that matches
+   * the unnest matcher, else, in LEFT mode, the padded null row of a base row that emitted nothing, else the same in
+   * the following base rows. Leaves the base cursor done if there is none.
+   */
+  private void moveToNextRowToEmit()
+  {
+    while (!baseCursor.isDone()) {
+      if (!padded) {
+        while (++index < unnestListForCurrentRow.size()) {
+          if (unnestMatcher == null || unnestMatcher.matches(false)) {
+            emittedForRow = true;
+            return;
+          }
+        }
+        if (isLeftJoin && !emittedForRow) {
+          index = 0;
+          padded = true;
+          return;
+        }
+      }
+      baseCursor.advance();
+      if (!baseCursor.isDone()) {
+        getNextRow();
+      }
     }
   }
 }

@@ -230,6 +230,7 @@ Keep the following things in mind when writing your query:
 - Notice the CROSS JOIN between the datasource and the UNNEST function. This is needed in most cases of the UNNEST function. Specifically, it is not needed when you're unnesting an inline array since the array itself is the datasource.
 - If you view the native explanation of a SQL UNNEST, you'll notice that Druid uses `j0.unnest` as a virtual column to perform the unnest. An underscore is added for each unnest, so you may notice virtual columns named `_j0.unnest` or `__j0.unnest`.
 - UNNEST preserves the ordering of the source array that is being unnested.
+- A row whose source array is null or empty gives no rows. This also holds for a null or empty multi-value VARCHAR. To keep such rows, with a null unnested value, use `LEFT JOIN UNNEST(source_expression) AS table_alias_name(column_alias_name) ON TRUE`. With an `ON` condition other than `TRUE`, a row none of whose values match the condition is also kept once, with a null unnested value.
 
 For examples, see the [Unnest arrays tutorial](../tutorials/tutorial-unnest-arrays.md).
 

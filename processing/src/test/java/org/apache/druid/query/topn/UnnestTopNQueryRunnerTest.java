@@ -24,7 +24,9 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import org.apache.druid.collections.CloseableStupidPool;
+import org.apache.druid.data.input.ListBasedInputRow;
 import org.apache.druid.java.util.common.DateTimes;
+import org.apache.druid.java.util.common.Intervals;
 import org.apache.druid.java.util.common.guava.Sequence;
 import org.apache.druid.java.util.common.io.Closer;
 import org.apache.druid.query.FinalizeResultsQueryRunner;
@@ -36,6 +38,7 @@ import org.apache.druid.query.TableDataSource;
 import org.apache.druid.query.TestQueryRunners;
 import org.apache.druid.query.UnnestDataSource;
 import org.apache.druid.query.aggregation.AggregatorFactory;
+import org.apache.druid.query.aggregation.CountAggregatorFactory;
 import org.apache.druid.query.aggregation.DoubleMaxAggregatorFactory;
 import org.apache.druid.query.aggregation.DoubleMinAggregatorFactory;
 import org.apache.druid.query.aggregation.firstlast.first.DoubleFirstAggregatorFactory;
@@ -43,10 +46,13 @@ import org.apache.druid.query.context.ResponseContext;
 import org.apache.druid.query.expression.TestExprMacroTable;
 import org.apache.druid.query.ordering.StringComparators;
 import org.apache.druid.segment.IncrementalIndexSegment;
+import org.apache.druid.segment.IndexBuilder;
 import org.apache.druid.segment.TestHelper;
 import org.apache.druid.segment.TestIndex;
 import org.apache.druid.segment.column.ColumnType;
+import org.apache.druid.segment.column.RowSignature;
 import org.apache.druid.segment.incremental.IncrementalIndex;
+import org.apache.druid.segment.incremental.IncrementalIndexSchema;
 import org.apache.druid.segment.virtual.ExpressionVirtualColumn;
 import org.apache.druid.testing.InitializedNullHandlingTest;
 import org.junit.jupiter.api.AfterAll;
@@ -400,5 +406,70 @@ public class UnnestTopNQueryRunnerTest extends InitializedNullHandlingTest
       customPool.close();
     });
   }
-}
 
+  @Test
+  public void testTopNLexicographicUnnestWithNullOnlyRow()
+  {
+    // A NULL row gives no row when unnested, so the null dictionary id is absent from the unnested column. The
+    // lexicographic topN must not assume that the first "threshold" ids are all present.
+    final String dim = "mvd";
+    final RowSignature signature = RowSignature.builder().add(dim, ColumnType.STRING).build();
+    final List<String> dims = Collections.singletonList(dim);
+    final IncrementalIndex index =
+        IndexBuilder.create()
+                    .schema(IncrementalIndexSchema.builder().withRollup(false).build())
+                    .rows(
+                        ImmutableList.of(
+                            new ListBasedInputRow(signature, DateTimes.of("2011-01-01"), dims, Collections.singletonList(null)),
+                            new ListBasedInputRow(signature, DateTimes.of("2011-01-01"), dims, Collections.singletonList("a")),
+                            new ListBasedInputRow(signature, DateTimes.of("2011-01-01"), dims, Collections.singletonList("b")),
+                            new ListBasedInputRow(signature, DateTimes.of("2011-01-01"), dims, Collections.singletonList("c"))
+                        )
+                    )
+                    .buildIncrementalIndex();
+    RESOURCE_CLOSER.register(index);
+
+    final TopNQuery query = new TopNQueryBuilder()
+        .dataSource(
+            UnnestDataSource.create(
+                new TableDataSource(QueryRunnerTestHelper.DATA_SOURCE),
+                new ExpressionVirtualColumn("u", "\"mvd\"", ColumnType.STRING, TestExprMacroTable.INSTANCE),
+                null
+            )
+        )
+        .granularity(QueryRunnerTestHelper.ALL_GRAN)
+        .dimension("u")
+        .metric(new DimensionTopNMetricSpec(null, StringComparators.LEXICOGRAPHIC))
+        .threshold(2)
+        .intervals(ImmutableList.of(Intervals.ETERNITY))
+        .aggregators(new CountAggregatorFactory("rows"))
+        .build();
+
+    final QueryRunner queryRunner = QueryRunnerTestHelper.makeQueryRunnerWithSegmentMapFn(
+        new TopNQueryRunnerFactory(
+            TestQueryRunners.createDefaultNonBlockingPool(),
+            new TopNQueryQueryToolChest(new TopNQueryConfig()),
+            QueryRunnerTestHelper.NOOP_QUERYWATCHER
+        ),
+        new IncrementalIndexSegment(index, QueryRunnerTestHelper.SEGMENT_ID),
+        query,
+        "nullOnlyRow"
+    );
+
+    assertExpectedResultsWithCustomRunner(
+        Collections.singletonList(
+            new Result<>(
+                DateTimes.of("2011-01-01"),
+                TopNResultValue.create(
+                    Arrays.<Map<String, Object>>asList(
+                        ImmutableMap.of("u", "a", "rows", 1L),
+                        ImmutableMap.of("u", "b", "rows", 1L)
+                    )
+                )
+            )
+        ),
+        query,
+        queryRunner
+    );
+  }
+}

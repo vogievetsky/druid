@@ -24,6 +24,7 @@ import org.apache.calcite.plan.RelTraitSet;
 import org.apache.calcite.rel.RelNode;
 import org.apache.calcite.rel.RelWriter;
 import org.apache.calcite.rel.SingleRel;
+import org.apache.calcite.rel.core.JoinRelType;
 import org.apache.calcite.rel.type.RelDataType;
 import org.apache.calcite.rel.type.RelDataTypeField;
 import org.apache.calcite.rel.type.RelRecordType;
@@ -37,14 +38,20 @@ public abstract class Unnest extends SingleRel
   protected final RexNode unnestExpr;
   protected final RexNode filter;
   protected final RelDataTypeField unnestFieldType;
+  /**
+   * {@link JoinRelType#INNER} or {@link JoinRelType#LEFT}: whether an input row that yields no value is dropped, or
+   * kept once with a null unnested value. For LEFT, {@link #filter} is the join condition.
+   */
+  protected final JoinRelType joinType;
 
   protected Unnest(RelOptCluster cluster, RelTraitSet traits, RelNode input, RexNode unnestExpr,
-      RelDataTypeField unnestFieldType, RexNode condition)
+      RelDataTypeField unnestFieldType, RexNode condition, JoinRelType joinType)
   {
     super(cluster, traits, input);
     this.unnestExpr = unnestExpr;
     this.filter = condition;
     this.unnestFieldType = unnestFieldType;
+    this.joinType = joinType;
   }
 
   @Override
@@ -66,12 +73,18 @@ public abstract class Unnest extends SingleRel
     return filter;
   }
 
+  public JoinRelType getJoinType()
+  {
+    return joinType;
+  }
+
   @Override
   public RelWriter explainTerms(RelWriter pw)
   {
     return super.explainTerms(pw)
         .item("unnestExpr", unnestExpr)
-        .itemIf("filter", filter, filter != null);
+        .itemIf("filter", filter, filter != null)
+        .itemIf("joinType", joinType.lowerName, joinType != JoinRelType.INNER);
   }
 
   @Override

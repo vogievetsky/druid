@@ -29,6 +29,7 @@ public class UnnestSegment extends WrappedSegment
   private final VirtualColumn unnestColumn;
   @Nullable
   private final DimFilter filter;
+  private final boolean isLeftJoin;
 
   public UnnestSegment(
       Segment delegate,
@@ -36,9 +37,20 @@ public class UnnestSegment extends WrappedSegment
       @Nullable DimFilter filter
   )
   {
+    this(delegate, unnestColumn, filter, false);
+  }
+
+  public UnnestSegment(
+      Segment delegate,
+      VirtualColumn unnestColumn,
+      @Nullable DimFilter filter,
+      boolean isLeftJoin
+  )
+  {
     super(delegate);
     this.unnestColumn = unnestColumn;
     this.filter = filter;
+    this.isLeftJoin = isLeftJoin;
   }
   
   @Nullable
@@ -46,12 +58,14 @@ public class UnnestSegment extends WrappedSegment
   public <T> T as(@Nonnull Class<T> clazz)
   {
     if (CursorFactory.class.equals(clazz)) {
-      return (T) new UnnestCursorFactory(delegate.as(CursorFactory.class), unnestColumn, filter);
+      return (T) new UnnestCursorFactory(delegate.as(CursorFactory.class), unnestColumn, filter, isLeftJoin);
     } else if (TimeBoundaryInspector.class.equals(clazz)) {
       // Unnesting may remove rows, but does not modify __time.
       return (T) WrappedTimeBoundaryInspector.create(delegate.as(TimeBoundaryInspector.class));
     } else if (TopNOptimizationInspector.class.equals(clazz)) {
-      return (T) new SimpleTopNOptimizationInspector(filter == null);
+      // Not every dictionary id is present even with no filter: NULL and empty rows give no row, so a value that only
+      // appears in such rows (null, or a value of another column) is missing from the unnested rows.
+      return (T) new SimpleTopNOptimizationInspector(false);
     }
     return null;
   }

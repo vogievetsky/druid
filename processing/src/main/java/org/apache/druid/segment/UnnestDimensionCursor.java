@@ -24,6 +24,7 @@ import org.apache.druid.query.BaseQuery;
 import org.apache.druid.query.dimension.DefaultDimensionSpec;
 import org.apache.druid.query.dimension.DimensionSpec;
 import org.apache.druid.query.filter.DruidPredicateFactory;
+import org.apache.druid.query.filter.Filter;
 import org.apache.druid.query.filter.ValueMatcher;
 import org.apache.druid.query.monomorphicprocessing.RuntimeShapeInspector;
 import org.apache.druid.segment.column.ColumnCapabilities;
@@ -61,6 +62,13 @@ import javax.annotation.Nullable;
  * The indexedInts for each row are held in the indexedIntsForCurrentRow object
  * <p>
  * The needInitialization flag sets up the initial values of indexedIntsForCurrentRow at the beginning of the segment
+ * <p>
+ * A base row that is empty, or whose only value is null, gives no row: a multi-value string cannot tell NULL, [] and
+ * [NULL] apart, and unnesting a NULL or empty array gives no row in SQL. A row with several values, some null, gives
+ * one row per value, nulls included.
+ * <p>
+ * In LEFT mode ({@code isLeftJoin}), the unnest filter is evaluated here, per value, rather than by a post-filter, and
+ * a base row that yields no matching value gives one row whose unnested value is null.
  */
 public class UnnestDimensionCursor implements Cursor
 {
@@ -77,11 +85,41 @@ public class UnnestDimensionCursor implements Cursor
   private SingleIndexInts indexIntsForRow;
   private final int nullId;
   private final int idOffset;
+  private final boolean isLeftJoin;
+  /**
+   * Matcher of the unnest filter, evaluated per value. Only set in LEFT mode; in INNER mode the unnest filter is a
+   * post-filter.
+   */
+  @Nullable
+  private final ValueMatcher unnestMatcher;
+  /**
+   * Number of values of the current base row to unnest; 0 if the row is empty or its only value is null.
+   */
+  private int rowSize;
+  /**
+   * Whether any value of the current base row has been emitted.
+   */
+  private boolean emittedForRow;
+  /**
+   * Whether the current row is the null row emitted, in LEFT mode, for a base row that yielded no value.
+   */
+  private boolean padded;
 
   public UnnestDimensionCursor(
       Cursor cursor,
       ColumnSelectorFactory baseColumnSelectorFactory,
       VirtualColumn unnestColumn
+  )
+  {
+    this(cursor, baseColumnSelectorFactory, unnestColumn, null, false);
+  }
+
+  public UnnestDimensionCursor(
+      Cursor cursor,
+      ColumnSelectorFactory baseColumnSelectorFactory,
+      VirtualColumn unnestColumn,
+      @Nullable Filter unnestFilter,
+      boolean isLeftJoin
   )
   {
     this.baseCursor = cursor;
@@ -104,6 +142,8 @@ public class UnnestDimensionCursor implements Cursor
       this.idOffset = 0;
       this.nullId = nullId;
     }
+    this.isLeftJoin = isLeftJoin;
+    this.unnestMatcher = isLeftJoin && unnestFilter != null ? unnestFilter.makeMatcher(getColumnSelectorFactory()) : null;
   }
 
   @Override
@@ -137,11 +177,11 @@ public class UnnestDimensionCursor implements Cursor
                 @Override
                 public boolean matches(boolean includeUnknown)
                 {
-                  // don't match anything, except for null values when includeUnknown is true
+                  // the value is not in the dictionary: match only a null value, which is the value itself if it is null
+                  if (padded) {
+                    return includeUnknown || value == null;
+                  }
                   if (includeUnknown) {
-                    if (indexedIntsForCurrentRow == null || indexedIntsForCurrentRow.size() <= 0) {
-                      return true;
-                    }
                     final int rowId = indexedIntsForCurrentRow.get(index);
                     return dimSelector.lookupName(rowId) == null;
                   }
@@ -161,11 +201,8 @@ public class UnnestDimensionCursor implements Cursor
               @Override
               public boolean matches(boolean includeUnknown)
               {
-                if (indexedIntsForCurrentRow == null) {
-                  return includeUnknown;
-                }
-                if (indexedIntsForCurrentRow.size() <= 0) {
-                  return includeUnknown;
+                if (padded) {
+                  return includeUnknown || value == null;
                 }
                 final int rowId = indexedIntsForCurrentRow.get(index);
                 return (includeUnknown && dimSelector.lookupName(rowId) == null) || idForLookup == rowId;
@@ -195,7 +232,7 @@ public class UnnestDimensionCursor implements Cursor
           @Override
           public Object getObject()
           {
-            if (indexedIntsForCurrentRow.size() == 0) {
+            if (padded) {
               return null;
             }
             return dimSelector.lookupName(indexedIntsForCurrentRow.get(index));
@@ -298,38 +335,68 @@ public class UnnestDimensionCursor implements Cursor
   }
 
   /**
-   * This initializes the unnest cursor and creates data structures
-   * to start iterating over the values to be unnested.
-   * This would also create a bitset for dictonary encoded columns to
-   * check for matching values specified in allowedList of UnnestDataSource.
+   * This initializes the unnest cursor and positions it on the first row to emit.
    */
-  @Nullable
   private void initialize()
   {
-    index = 0;
     this.indexIntsForRow = new SingleIndexInts();
-    this.indexedIntsForCurrentRow = dimSelector.getRow();
     needInitialization = false;
+    loadBaseRow();
+    moveToNextRowToEmit();
   }
 
   /**
-   * This advances the cursor to move to the next element to be unnested.
-   * When the last element in a row is unnested, it is also responsible
-   * to move the base cursor to the next row for unnesting and repopulates
-   * the data structures, created during initialize(), to point to the new row
+   * This advances the cursor to the next row to emit. When the current base row has no more values, it also moves the
+   * base cursor to the next base row that gives a row.
    */
   private void advanceAndUpdate()
   {
-    if (index >= indexedIntsForCurrentRow.size() - 1) {
-      if (!baseCursor.isDone()) {
-        baseCursor.advanceUninterruptibly();
-      }
-      if (!baseCursor.isDone()) {
-        indexedIntsForCurrentRow = dimSelector.getRow();
-      }
-      index = 0;
+    moveToNextRowToEmit();
+  }
+
+  /**
+   * Reads the base row under the base cursor. The cursor is placed before its first value.
+   */
+  private void loadBaseRow()
+  {
+    indexedIntsForCurrentRow = dimSelector.getRow();
+    final int size = indexedIntsForCurrentRow.size();
+    if (size == 1 && dimSelector.lookupName(indexedIntsForCurrentRow.get(0)) == null) {
+      // NULL and [NULL] are stored the same way; both are treated as empty
+      rowSize = 0;
     } else {
-      ++index;
+      rowSize = size;
+    }
+    index = -1;
+    emittedForRow = false;
+    padded = false;
+  }
+
+  /**
+   * Moves from the current position to the next value to emit: the next value of the current base row that matches
+   * the unnest matcher, else, in LEFT mode, the padded null row of a base row that emitted nothing, else the same in
+   * the following base rows. Leaves the base cursor done if there is none.
+   */
+  private void moveToNextRowToEmit()
+  {
+    while (!baseCursor.isDone()) {
+      if (!padded) {
+        while (++index < rowSize) {
+          if (unnestMatcher == null || unnestMatcher.matches(false)) {
+            emittedForRow = true;
+            return;
+          }
+        }
+        if (isLeftJoin && !emittedForRow) {
+          index = 0;
+          padded = true;
+          return;
+        }
+      }
+      baseCursor.advanceUninterruptibly();
+      if (!baseCursor.isDone()) {
+        loadBaseRow();
+      }
     }
   }
 
@@ -355,8 +422,7 @@ public class UnnestDimensionCursor implements Cursor
     @Override
     public int get(int idx)
     {
-      // everything that calls get also checks size
-      if (indexedIntsForCurrentRow.size() == 0) {
+      if (padded) {
         return nullId;
       }
       return idOffset + indexedIntsForCurrentRow.get(index);

@@ -488,7 +488,8 @@ The `unnest` datasource uses the following syntax:
       "name": "output_column",
       "expression": "\"column_reference\""
     },
-    "unnestFilter": "optional_filter"
+    "unnestFilter": "optional_filter",
+    "joinType": "INNER"
   }
 ```
 
@@ -497,5 +498,8 @@ The `unnest` datasource uses the following syntax:
   * `dataSource.base.type`: The type of datasource you want to unnest, such as a table.
 * `dataSource.virtualColumn`: [Virtual column](virtual-columns.md) that references the nested values. The output name of this column is reused as the name of the column that contains unnested values. You can replace the source column with the unnested column by specifying the source column's name or a new column by specifying a different name. Outputting it to a new column can help you verify that you get the results that you expect but isn't required.
 * `unnestFilter`: A filter only on the output column. You can omit this or set it to null if there are no filters.
+* `joinType`: Optional. `INNER` (the default) or `LEFT`. It controls what happens to a row of the base datasource that yields no unnested value, because its value is null or empty or because none of its values match `unnestFilter`. With `INNER`, that row gives no row. With `LEFT`, it gives one row whose output column is null, and `unnestFilter` acts as the join condition. `LEFT` is what SQL `LEFT JOIN UNNEST(...) ON ...` uses.
+
+A null or empty array, or a null or empty multi-value string, gives no rows when unnested with `INNER`. A multi-value string can't tell null, `[]` and `[null]` apart, so all three give no rows.
 
 To learn more about how to use the `unnest` datasource, see the [unnest tutorial](../tutorials/tutorial-unnest-arrays.md).

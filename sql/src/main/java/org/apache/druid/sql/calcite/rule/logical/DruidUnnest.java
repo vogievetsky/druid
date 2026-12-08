@@ -22,6 +22,7 @@ package org.apache.druid.sql.calcite.rule.logical;
 import org.apache.calcite.plan.RelOptCluster;
 import org.apache.calcite.plan.RelTraitSet;
 import org.apache.calcite.rel.RelNode;
+import org.apache.calcite.rel.core.JoinRelType;
 import org.apache.calcite.rel.type.RelDataType;
 import org.apache.calcite.rel.type.RelDataTypeField;
 import org.apache.calcite.rex.RexNode;
@@ -44,15 +45,15 @@ import java.util.List;
 public class DruidUnnest extends Unnest implements DruidLogicalNode, SourceDescProducer
 {
   protected DruidUnnest(RelOptCluster cluster, RelTraitSet traits, RelNode input, RexNode unnestExpr,
-      RelDataTypeField unnestFieldType, RexNode condition)
+      RelDataTypeField unnestFieldType, RexNode condition, JoinRelType joinType)
   {
-    super(cluster, traits, input, unnestExpr, unnestFieldType, condition);
+    super(cluster, traits, input, unnestExpr, unnestFieldType, condition, joinType);
   }
 
   @Override
   protected RelNode copy(RelTraitSet traitSet, RelNode input)
   {
-    return new DruidUnnest(getCluster(), traitSet, input, unnestExpr, unnestFieldType, filter);
+    return new DruidUnnest(getCluster(), traitSet, input, unnestExpr, unnestFieldType, filter, joinType);
   }
 
   @Override
@@ -74,7 +75,12 @@ public class DruidUnnest extends Unnest implements DruidLogicalNode, SourceDescP
     );
 
     DimFilter dimFilter = buildDimFilter(plannerContext, filterRowSignature);
-    DataSource dataSource = UnnestDataSource.create(inputDesc.dataSource, virtualColumn, dimFilter);
+    DataSource dataSource = UnnestDataSource.create(
+        inputDesc.dataSource,
+        virtualColumn,
+        dimFilter,
+        DruidJoinQueryRel.toDruidJoinType(joinType)
+    );
     return new SourceDesc(dataSource, outputRowSignature);
   }
 

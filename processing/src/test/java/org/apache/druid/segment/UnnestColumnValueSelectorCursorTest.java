@@ -21,6 +21,8 @@ package org.apache.druid.segment;
 
 import org.apache.druid.math.expr.ExprMacroTable;
 import org.apache.druid.query.dimension.DefaultDimensionSpec;
+import org.apache.druid.query.filter.EqualityFilter;
+import org.apache.druid.query.filter.Filter;
 import org.apache.druid.query.monomorphicprocessing.StringRuntimeShape;
 import org.apache.druid.segment.column.ColumnType;
 import org.apache.druid.segment.virtual.ExpressionVirtualColumn;
@@ -691,5 +693,67 @@ public class UnnestColumnValueSelectorCursorTest extends InitializedNullHandling
     }
     Assertions.assertEquals(k, 9);
   }
-}
 
+  @Test
+  public void test_left_unnest_pads_rows_with_no_values()
+  {
+    final List<Object> inputList = Arrays.asList(
+        Arrays.asList("a", "b"),
+        Collections.emptyList(),
+        null,
+        Collections.singletonList(null),
+        Collections.singletonList("c")
+    );
+    // an ARRAY's [null] is one null element, so it gives its own null row; [] and null give one padded row each
+    Assertions.assertEquals(
+        Arrays.asList("a", "b", null, null, null, "c"),
+        unnestLeft(inputList, null)
+    );
+  }
+
+  @Test
+  public void test_left_unnest_with_filter_pads_rows_with_no_matching_value()
+  {
+    final List<Object> inputList = Arrays.asList(
+        Arrays.asList("a", "b"),
+        Collections.emptyList(),
+        Arrays.asList("c", "a", "c"),
+        Collections.singletonList("b")
+    );
+    Assertions.assertEquals(
+        Arrays.asList(null, null, "c", "c", null),
+        unnestLeft(inputList, new EqualityFilter(OUTPUT_NAME, ColumnType.STRING, "c", null))
+    );
+  }
+
+  @Test
+  public void test_inner_unnest_with_no_values_is_empty()
+  {
+    final ListCursor listCursor = new ListCursor(Arrays.asList(Collections.emptyList(), null));
+    final UnnestColumnValueSelectorCursor unnestCursor = new UnnestColumnValueSelectorCursor(
+        listCursor,
+        listCursor.getColumnSelectorFactory(),
+        new ExpressionVirtualColumn(OUTPUT_NAME, "\"dummy\"", ColumnType.STRING_ARRAY, ExprMacroTable.nil())
+    );
+    Assertions.assertTrue(unnestCursor.isDone());
+  }
+
+  private static List<Object> unnestLeft(List<Object> inputList, Filter filter)
+  {
+    final ListCursor listCursor = new ListCursor(inputList);
+    final UnnestColumnValueSelectorCursor unnestCursor = new UnnestColumnValueSelectorCursor(
+        listCursor,
+        listCursor.getColumnSelectorFactory(),
+        new ExpressionVirtualColumn(OUTPUT_NAME, "\"dummy\"", ColumnType.STRING_ARRAY, ExprMacroTable.nil()),
+        filter,
+        true
+    );
+    final ColumnValueSelector selector = unnestCursor.getColumnSelectorFactory().makeColumnValueSelector(OUTPUT_NAME);
+    final List<Object> values = new ArrayList<>();
+    while (!unnestCursor.isDone()) {
+      values.add(selector.getObject());
+      unnestCursor.advance();
+    }
+    return values;
+  }
+}

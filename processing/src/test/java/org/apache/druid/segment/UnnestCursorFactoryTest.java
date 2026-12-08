@@ -953,7 +953,8 @@ public class UnnestCursorFactoryTest extends InitializedNullHandlingTest
         cursor.advance();
         count++;
       }
-      Assertions.assertEquals(count, 569);
+      // NULL and empty input rows give no row; before, each gave one null row (569 in all)
+      Assertions.assertEquals(536, count);
     }
   }
 

@@ -20,8 +20,10 @@
 package org.apache.druid.query;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.google.common.collect.ImmutableList;
+import org.apache.druid.error.InvalidInput;
 import org.apache.druid.java.util.common.IAE;
 import org.apache.druid.query.filter.DimFilter;
 import org.apache.druid.query.filter.SegmentPruner;
@@ -29,6 +31,7 @@ import org.apache.druid.segment.SegmentMapFunction;
 import org.apache.druid.segment.UnnestSegment;
 import org.apache.druid.segment.VirtualColumn;
 import org.apache.druid.segment.VirtualColumns;
+import org.apache.druid.segment.join.JoinType;
 
 import javax.annotation.Nullable;
 import java.util.HashSet;
@@ -43,6 +46,11 @@ import java.util.Set;
  * the column name of the MVD which will be unnested
  * the name of the column that will hold the unnested values
  * and an allowlist serving as a filter of which values in the MVD will be unnested.
+ * <p>
+ * The join type says what happens to a base row that yields no value, because its value is null or empty or because
+ * none of its values match the unnest filter. With {@link JoinType#INNER}, the default, it gives no row. With
+ * {@link JoinType#LEFT} it gives one row whose unnested value is null; the unnest filter is then the join condition,
+ * as in SQL's {@code LEFT JOIN UNNEST(...) ON ...}.
  */
 public class UnnestDataSource implements DataSource
 {
@@ -52,26 +60,46 @@ public class UnnestDataSource implements DataSource
   @Nullable
   private final DimFilter unnestFilter;
 
+  private final JoinType joinType;
+
   private UnnestDataSource(
       DataSource dataSource,
       VirtualColumn virtualColumn,
-      DimFilter unnestFilter
+      DimFilter unnestFilter,
+      JoinType joinType
   )
   {
     this.base = dataSource;
     this.virtualColumn = virtualColumn;
     this.unnestFilter = unnestFilter;
+    this.joinType = joinType;
   }
 
+  public static UnnestDataSource create(
+      DataSource base,
+      VirtualColumn virtualColumn,
+      @Nullable DimFilter unnestFilter
+  )
+  {
+    return create(base, virtualColumn, unnestFilter, null);
+  }
+
+  /**
+   * @param joinType {@link JoinType#INNER} (the default, if null) or {@link JoinType#LEFT}
+   */
   @JsonCreator
   public static UnnestDataSource create(
       @JsonProperty("base") DataSource base,
       @JsonProperty("virtualColumn") VirtualColumn virtualColumn,
-      @Nullable @JsonProperty("unnestFilter") DimFilter unnestFilter
-
+      @Nullable @JsonProperty("unnestFilter") DimFilter unnestFilter,
+      @Nullable @JsonProperty("joinType") JoinType joinType
   )
   {
-    return new UnnestDataSource(base, virtualColumn, unnestFilter);
+    final JoinType theJoinType = joinType == null ? JoinType.INNER : joinType;
+    if (theJoinType != JoinType.INNER && theJoinType != JoinType.LEFT) {
+      throw InvalidInput.exception("Unnest supports joinType INNER or LEFT, got [%s]", theJoinType);
+    }
+    return new UnnestDataSource(base, virtualColumn, unnestFilter, theJoinType);
   }
 
   @JsonProperty("base")
@@ -90,6 +118,23 @@ public class UnnestDataSource implements DataSource
   public DimFilter getUnnestFilter()
   {
     return unnestFilter;
+  }
+
+  public JoinType getJoinType()
+  {
+    return joinType;
+  }
+
+  /**
+   * The join type as serialized: omitted when it is the default, {@link JoinType#INNER}, so that inner unnests
+   * serialize as they did before the field existed.
+   */
+  @Nullable
+  @JsonProperty("joinType")
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  public JoinType getJoinTypeForSerialization()
+  {
+    return joinType == JoinType.INNER ? null : joinType;
   }
 
   @Override
@@ -111,7 +156,7 @@ public class UnnestDataSource implements DataSource
       throw new IAE("Expected [1] child, got [%d]", children.size());
     }
 
-    return new UnnestDataSource(children.get(0), virtualColumn, unnestFilter);
+    return new UnnestDataSource(children.get(0), virtualColumn, unnestFilter, joinType);
   }
 
   @Override
@@ -136,7 +181,7 @@ public class UnnestDataSource implements DataSource
   public SegmentMapFunction createSegmentMapFunction(Query query)
   {
     return base.createSegmentMapFunction(query)
-               .thenMap(segment -> new UnnestSegment(segment, virtualColumn, unnestFilter));
+               .thenMap(segment -> new UnnestSegment(segment, virtualColumn, unnestFilter, joinType == JoinType.LEFT));
   }
 
   @Nullable
@@ -183,6 +228,7 @@ public class UnnestDataSource implements DataSource
            "base=" + base +
            ", column='" + virtualColumn + '\'' +
            ", unnestFilter='" + unnestFilter + '\'' +
+           ", joinType=" + joinType +
            '}';
   }
 
@@ -196,16 +242,16 @@ public class UnnestDataSource implements DataSource
       return false;
     }
     UnnestDataSource that = (UnnestDataSource) o;
-    return base.equals(that.base) && virtualColumn.equals(that.virtualColumn) && Objects.equals(
-        unnestFilter,
-        that.unnestFilter
-    );
+    return base.equals(that.base)
+           && virtualColumn.equals(that.virtualColumn)
+           && Objects.equals(unnestFilter, that.unnestFilter)
+           && joinType == that.joinType;
   }
 
   @Override
   public int hashCode()
   {
-    return Objects.hash(base, virtualColumn, unnestFilter);
+    return Objects.hash(base, virtualColumn, unnestFilter, joinType);
   }
 }
 
